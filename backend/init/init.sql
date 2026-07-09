@@ -12,9 +12,9 @@ CREATE TABLE roles (
     id SERIAL PRIMARY KEY,
     name VARCHAR(50) NOT NULL UNIQUE,
 
-    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP NULL,
-    deleted_at TIMESTAMP NULL
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ,
+    deleted_at TIMESTAMPTZ
 );
 
 -- ==========================================
@@ -26,18 +26,30 @@ CREATE TABLE users (
 
     role_id INTEGER NOT NULL,
 
-    staff_id VARCHAR(20) UNIQUE,
-    username VARCHAR(255) NOT NULL UNIQUE,
+    staff_id VARCHAR(20),
+    username VARCHAR(255) NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
 
-    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP NULL,
-    deleted_at TIMESTAMP NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ,
+    deleted_at TIMESTAMPTZ,
 
     CONSTRAINT fk_users_role
         FOREIGN KEY (role_id)
         REFERENCES roles(id)
 );
+
+CREATE UNIQUE INDEX uq_users_username
+ON users(username)
+WHERE deleted_at IS NULL;
+
+CREATE UNIQUE INDEX uq_users_staff_id
+ON users(staff_id)
+WHERE deleted_at IS NULL
+  AND staff_id IS NOT NULL;
+
+CREATE INDEX idx_users_role_id
+ON users(role_id);
 
 -- ==========================================
 -- Admin Registration Tokens
@@ -46,13 +58,17 @@ CREATE TABLE users (
 CREATE TABLE admin_registration_tokens (
     id SERIAL PRIMARY KEY,
 
-    staff_id VARCHAR(20) NOT NULL UNIQUE,
+    staff_id VARCHAR(20) NOT NULL,
     is_used BOOLEAN NOT NULL DEFAULT FALSE,
 
-    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP NULL,
-    deleted_at TIMESTAMP NULL
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ,
+    deleted_at TIMESTAMPTZ
 );
+
+CREATE UNIQUE INDEX uq_admin_registration_tokens_staff_id
+ON admin_registration_tokens(staff_id)
+WHERE deleted_at IS NULL;
 
 -- ==========================================
 -- Room Types
@@ -63,9 +79,9 @@ CREATE TABLE room_types (
 
     name VARCHAR(50) NOT NULL UNIQUE,
 
-    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP NULL,
-    deleted_at TIMESTAMP NULL
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ,
+    deleted_at TIMESTAMPTZ
 );
 
 -- ==========================================
@@ -81,14 +97,17 @@ CREATE TABLE rooms (
     location VARCHAR(255) NOT NULL,
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
 
-    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP NULL,
-    deleted_at TIMESTAMP NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ,
+    deleted_at TIMESTAMPTZ,
 
     CONSTRAINT fk_rooms_room_type
         FOREIGN KEY (room_type_id)
         REFERENCES room_types(id)
 );
+
+CREATE INDEX idx_rooms_room_type_id
+ON rooms(room_type_id);
 
 -- ==========================================
 -- Reservations
@@ -101,14 +120,14 @@ CREATE TABLE reservations (
     user_id INTEGER NOT NULL,
 
     title VARCHAR(255) NOT NULL,
-    description TEXT NULL,
+    description TEXT,
 
-    start_at TIMESTAMP NOT NULL,
-    end_at TIMESTAMP NOT NULL,
+    start_at TIMESTAMPTZ NOT NULL,
+    end_at TIMESTAMPTZ NOT NULL,
 
-    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP NULL,
-    deleted_at TIMESTAMP NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ,
+    deleted_at TIMESTAMPTZ,
 
     CONSTRAINT fk_reservations_room
         FOREIGN KEY (room_id)
@@ -122,17 +141,29 @@ CREATE TABLE reservations (
         CHECK (start_at < end_at)
 );
 
+CREATE INDEX idx_reservations_room_id
+ON reservations(room_id);
+
+CREATE INDEX idx_reservations_user_id
+ON reservations(user_id);
+
+CREATE INDEX idx_reservations_start_at
+ON reservations(start_at);
+
+CREATE INDEX idx_reservations_end_at
+ON reservations(end_at);
+
 -- ==========================================
--- Prevent overlapping reservations
+-- Prevent Overlapping Reservations
 -- Supports Soft Delete
--- Prevents race conditions at DB level
+-- Prevents Race Conditions
 -- ==========================================
 
 ALTER TABLE reservations
 ADD CONSTRAINT no_room_overlap
 EXCLUDE USING gist (
     room_id WITH =,
-    tsrange(start_at, end_at, '[)') WITH &&
+    tstzrange(start_at, end_at, '[)') WITH &&
 )
 WHERE (deleted_at IS NULL);
 
