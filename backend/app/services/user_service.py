@@ -4,13 +4,15 @@ from sqlalchemy.exc import SQLAlchemyError
 from fastapi import HTTPException
 from ..utils.password import hashPassword
 from ..dto.user_dto import UserRegisterRequest, AdminRegisterRequest
+from ..dto.common_dto import IdResponse
+from ..models.user import User
 
 
 class UserService:
     def __init__(self, db_session: Session):
         self.db_session = db_session
 
-    def userRegister(self, req_data: UserRegisterRequest):
+    def userRegister(self, req_data: UserRegisterRequest) -> IdResponse:
         repo = UserRepository(self.db_session)
         role_id = repo.getRoleId('USER')
         if role_id is None:
@@ -24,7 +26,7 @@ class UserService:
             print(e)
             raise HTTPException(status_code=401, detail="can't register")
 
-    def adminRegister(self, req_data: AdminRegisterRequest):
+    def adminRegister(self, req_data: AdminRegisterRequest) -> IdResponse:
         repo = UserRepository(self.db_session)
         role_id = repo.getRoleId('ADMIN')
         if role_id is None:

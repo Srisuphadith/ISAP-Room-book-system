@@ -3,6 +3,7 @@ from typing import Generic, Optional, TypeVar
 
 T = TypeVar("T")
 
+
 class BodyResponseStatus:
     SUCCESS = "SUCCESS"
     ERROR = "ERROR"
@@ -19,3 +20,7 @@ class BodyResponse(BaseModel):
 class BodyResponseData(BodyResponse, Generic[T]):
     """Response wrapper ที่มี data payload"""
     data: Optional[T] = None
+
+
+class IdResponse(BaseModel):
+    id: Optional[int] = None

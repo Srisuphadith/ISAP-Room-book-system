@@ -8,7 +8,7 @@ from ..models.reservation import Reservation
 from ..models.room import Room
 from ..models.room_type import RoomType
 from ..models.admin_registration_tokem import AdminRegistrationToken
-
+from ..dto.common_dto import IdResponse
 # ---------------------- import all model ----------------------
 
 
@@ -16,21 +16,20 @@ class UserRepository:
     def __init__(self, db_session: Session):
         self.db_session = db_session
 
-    def registerUser(self, new_user: User):
+    def registerUser(self, new_user: User) -> IdResponse:
         try:
             self.db_session.add(new_user)
             self.db_session.commit()
             self.db_session.refresh(new_user)
-            print(new_user)
-            return {"id": new_user.id}
+            return IdResponse(id=new_user.id)
         except SQLAlchemyError:
             self.db_session.rollback()
             raise
 
-    def getRoleId(self, role_name: str):
+    def getRoleId(self, role_name: str) -> Role | None:
         return self.db_session.query(Role).filter(Role.name == role_name).one_or_none()
 
-    def isEnrollAdmin(self, staff_id: str):
+    def isEnrollAdmin(self, staff_id: str) -> AdminRegistrationToken | None:
         return (self.db_session.query(AdminRegistrationToken)
                     .filter(AdminRegistrationToken.staff_id == staff_id,
                             AdminRegistrationToken.is_used == False,
