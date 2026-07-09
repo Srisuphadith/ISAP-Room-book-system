@@ -1,0 +1,39 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: isap-postgres-dev
+    restart: always
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: appdb
+      POSTGRES_USER: appuser
+      POSTGRES_PASSWORD: apppassword
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backend/init:/docker-entrypoint-initdb.d
+
+  api:
+    build: ./backend
+    container_name: isap-fastapi-api
+    ports:
+      - "8000:8000"
+    depends_on:
+      - postgres
+    volumes:
+      - .:/app
+    environment:
+      DATABASE_URL: postgresql+psycopg2://appuser:apppassword@postgres:5432/appdb
+      SECRET_KEY: change_this_secret_key_in_production
+      ALGORITHM: HS256
+      ALLOW_ORIGIN_URL: http://localhost:5173
+  my-app:
+    build: ./frontend
+    container_name: isap-react-frontend-dev
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+volumes:
+  postgres_data:
