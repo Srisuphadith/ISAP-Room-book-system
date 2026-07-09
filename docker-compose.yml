@@ -13,7 +13,7 @@ services:
       - postgres_data:/var/lib/postgresql/data
       - ./backend/init:/docker-entrypoint-initdb.d
 
-  api:
+  backend:
     build: ./backend
     container_name: isap-fastapi-api
     ports:
@@ -21,13 +21,13 @@ services:
     depends_on:
       - postgres
     volumes:
-      - .:/app
+      - ./backend:/app
     environment:
       DATABASE_URL: postgresql+psycopg2://appuser:apppassword@postgres:5432/appdb
       SECRET_KEY: change_this_secret_key_in_production
       ALGORITHM: HS256
       ALLOW_ORIGIN_URL: http://localhost:5173
-  my-app:
+  frontend:
     build: ./frontend
     container_name: isap-react-frontend-dev
     ports:
