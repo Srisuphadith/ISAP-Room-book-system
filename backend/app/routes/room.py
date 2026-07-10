@@ -1,0 +1,14 @@
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+from ..database import get_db
+from ..dto.common_dto import BodyResponseData, IdResponse
+from ..services.jwt import getCurrentUser
+from ..services.room_service import RoomService
+from ..dto.room_dto import RoomResponse
+from typing import List
+router = APIRouter(prefix="/room", tags=['room'])
+
+@router.get('/',response_model=BodyResponseData[List[RoomResponse]])
+def get_room_list(user_data= Depends(getCurrentUser),db:Session = Depends(get_db)):
+    service = RoomService(db)
+    return BodyResponseData(data=service.getRoomList())

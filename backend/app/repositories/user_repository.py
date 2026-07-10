@@ -35,3 +35,8 @@ class UserRepository:
                             AdminRegistrationToken.is_used == False,
                             AdminRegistrationToken.deleted_at.is_(None))
                 .one_or_none())
+
+    def isAdmin(self, user_id: int) -> User:
+        return (self.db_session.query(User)
+                .filter(User.id == user_id, User.deleted_at.is_(None))
+                .one_or_none())
