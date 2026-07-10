@@ -43,3 +43,7 @@ class UserService:
         except SQLAlchemyError as e:
             print(e)
             raise HTTPException(status_code=401, detail="can't register")
+
+    def isAdmin(self, user_id: int) -> User | None:
+        repo = UserRepository(self.db_session)
+        return repo.isAdmin(user_id)

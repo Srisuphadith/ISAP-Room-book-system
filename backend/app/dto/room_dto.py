@@ -12,7 +12,7 @@ class RoomRequest(BaseModel):
     def toModel(self) -> Room:
         return Room(
             name=self.name,
-            room_type=self.room_type_id,
+            room_type_id=self.room_type_id,
             location=self.location,
             is_active=self.is_active
         )

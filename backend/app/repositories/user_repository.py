@@ -1,5 +1,5 @@
 
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session,joinedload
 from sqlalchemy.exc import SQLAlchemyError
 # ---------------------- import all model ----------------------
 from ..models.user import User
@@ -36,7 +36,8 @@ class UserRepository:
                             AdminRegistrationToken.deleted_at.is_(None))
                 .one_or_none())
 
-    def isAdmin(self, user_id: int) -> User:
+    def isAdmin(self, user_id: int) -> User | None:
         return (self.db_session.query(User)
-                .filter(User.id == user_id, User.deleted_at.is_(None))
+                .join(User.role)
+                .filter(User.id == user_id, Role.name == "ADMIN",User.deleted_at.is_(None))
                 .one_or_none())

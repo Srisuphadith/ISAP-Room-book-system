@@ -20,3 +20,10 @@ class RoomRepository:
         return (self.db_session.query(Room)
                 .filter(Room.deleted_at.is_(None))
                 .all())
+    def createRoom(self,room:Room):
+        try:
+            self.db_session.add(room)
+            self.db_session.commit()
+        except SQLAlchemyError:
+            self.db_session.rollback()
+            raise
